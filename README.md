@@ -3,8 +3,8 @@
 A Python phase-noise and spur model of a fractional-N charge-pump PLL, built from first principles
 and validated against hand analysis. Open-source data only.
 
-> **Status:** integer-N linear loop model complete — loop gain, phase margin, loop-filter design (all tests passing).
-> Next: per-source noise transfer functions and integrated jitter.
+> **Status:** integer-N loop model + phase-noise/jitter model complete (13 tests passing).
+> Next: noise budget to meet 100 fs — bandwidth optimum, reference doubler, crystal choice.
 
 ## Target specification
 
@@ -49,13 +49,31 @@ so the phase-margin target alone fixes the capacitor ratio: 60° → b ≈ 13.9,
 
 Doubling I<sub>cp</sub> raises |L| by 6 dB at every frequency, so crossover moves to wherever the curve falls back to 0 dB — and how far depends on the local slope. At −20 dB/dec (ω<sub>z</sub> ≪ ω<sub>c</sub> ≪ ω<sub>p3</sub>) f<sub>c</sub> would double; at −40 dB/dec (below ω<sub>z</sub>) it would move only √2×. Here f<sub>c</sub> sits only √b ≈ 3.7× from each corner, so the local slope is ≈ −22.7 dB/dec and 2× I<sub>cp</sub> gives **f<sub>c</sub> × 1.82 (500 → 909 kHz)**. Because the design places f<sub>c</sub> at the phase-margin peak, moving crossover in *either* direction lowers PM: **60° → 55.6° at 2× I<sub>cp</sub>**.
 
+### Output phase noise and integrated jitter
+![Noise breakdown](docs/noise_breakdown.png)
+
+Each source reaches the output through *(forward gain from its injection point) / (1 + L)*: reference and charge-pump noise are low-passed with gain N in-band (CP noise is reference noise once referred to the input by 2π/I<sub>cp</sub>), VCO noise is high-passed by 1/(1 + L), and the loop-filter resistor's noise is band-passed, peaking near f<sub>c</sub> and attenuated above ω<sub>p3</sub> by C2.
+
+With placeholder source spectra (reference −150 dBc/Hz flat, CP 0.3 pA/√Hz, VCO −120 dBc/Hz at 1 MHz), the integrated jitter (10 kHz–100 MHz) is **251 fs rms — 2.5× over the 100 fs target**. The reference dominates in-band (183 fs, amplified by 20·log N = 43.5 dB), with the loop-filter resistor close behind near f<sub>c</sub> (131 fs). Narrowing the bandwidth alone stalls at ~220 fs because VCO noise takes over (an optimum bandwidth exists); halving N with a reference doubler is the strongest single lever (157 fs). Meeting 100 fs needs a combined budget — next step.
+
+| Change (one at a time) | Total jitter | Reference | CP | Resistor | VCO |
+|---|---|---|---|---|---|
+| Baseline (f<sub>c</sub> = 500 kHz) | 251 fs | 183 | 77 | 131 | 78 |
+| f<sub>c</sub> → 250 kHz | 221 fs | 129 | 54 | 131 | 110 |
+| Reference doubler (N = 75) | 157 fs | 92 | 39 | 93 | 78 |
+| Reference −160 dBc/Hz | 181 fs | 58 | 77 | 131 | 78 |
+| I<sub>cp</sub> × 4 | 211 fs | 183 | 19 | 66 | 78 |
+
 ## Repository layout
 
 ```
-pllmodel/loop.py      linear loop model: loop gain, closed loop, phase margin, loop-filter design
-tests/test_loop.py    analytic checks (oracle values, round trip, PM optimum)
-scripts/bode.py       Bode plot at the nominal design
-scripts/sweep_icp.py  fc and PM vs Icp with a fixed filter
+pllmodel/loop.py        linear loop model: loop gain, closed loop, phase margin, loop-filter design
+pllmodel/noise.py       noise transfer functions (ref, CP, VCO, loop-filter R), output PN, integrated jitter
+tests/test_loop.py      analytic checks (oracle values, round trip, PM optimum)
+tests/test_noise.py     NTF shapes, low-pass + high-pass = 1, jitter oracle
+scripts/bode.py         Bode plot at the nominal design
+scripts/sweep_icp.py    fc and PM vs Icp with a fixed filter
+scripts/plot_noise.py   output phase-noise breakdown and integrated jitter
 ```
 
 ## Running it
@@ -65,4 +83,5 @@ pip install -r requirements.txt
 pytest -v
 python scripts/bode.py
 python scripts/sweep_icp.py
+python scripts/plot_noise.py
 ```
