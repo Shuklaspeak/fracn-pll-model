@@ -64,6 +64,10 @@ With placeholder source spectra (reference −150 dBc/Hz flat, CP 0.3 pA/√Hz, 
 | Reference −160 dBc/Hz | 181 fs | 58 | 77 | 131 | 78 |
 | I<sub>cp</sub> × 4 | 211 fs | 183 | 19 | 66 | 78 |
 
+## About this project
+
+A self-study project. The derivations, design decisions and analysis are my own; I used AI assistance (Claude) as a tutor, for Python scaffolding and for documentation drafting. Every result here is one I can derive and defend.
+
 ## Repository layout
 
 ```
