@@ -3,8 +3,8 @@
 A Python phase-noise and spur model of a fractional-N charge-pump PLL, built from first principles
 and validated against hand analysis. Open-source data only.
 
-> **Status:** integer-N loop model + phase-noise/jitter model complete (13 tests passing).
-> Next: noise budget to meet 100 fs — bandwidth optimum, reference doubler, crystal choice.
+> **Status:** integer-N loop, phase-noise/jitter model, loop scaling and noise budget complete (18 tests passing).
+> Next: reference-spur model and a transistor-level charge pump (IHP SG13G2).
 
 ## Target specification
 
@@ -54,15 +54,30 @@ Doubling I<sub>cp</sub> raises |L| by 6 dB at every frequency, so crossover move
 
 Each source reaches the output through *(forward gain from its injection point) / (1 + L)*: reference and charge-pump noise are low-passed with gain N in-band (CP noise is reference noise once referred to the input by 2π/I<sub>cp</sub>), VCO noise is high-passed by 1/(1 + L), and the loop-filter resistor's noise is band-passed, peaking near f<sub>c</sub> and attenuated above ω<sub>p3</sub> by C2.
 
-With placeholder source spectra (reference −150 dBc/Hz flat, CP 0.3 pA/√Hz, VCO −120 dBc/Hz at 1 MHz), the integrated jitter (10 kHz–100 MHz) is **251 fs rms — 2.5× over the 100 fs target**. The reference dominates in-band (183 fs, amplified by 20·log N = 43.5 dB), with the loop-filter resistor close behind near f<sub>c</sub> (131 fs). Narrowing the bandwidth alone stalls at ~220 fs because VCO noise takes over (an optimum bandwidth exists); halving N with a reference doubler is the strongest single lever (157 fs). Meeting 100 fs needs a combined budget — next step.
+With placeholder source spectra (reference −150 dBc/Hz flat, CP 0.3 pA/√Hz, VCO −120 dBc/Hz at 1 MHz), the integrated jitter (10 kHz–100 MHz) is **251 fs rms — 2.5× over the 100 fs target**. The reference dominates in-band (183 fs, amplified by 20·log N = 43.5 dB), with the loop-filter resistor close behind near f<sub>c</sub> (131 fs). Narrowing the bandwidth alone stalls at ~220 fs because VCO noise takes over (an optimum bandwidth exists). A cleaner crystal is the strongest single lever (181 fs at −160 dBc/Hz). Meeting 100 fs needs a combined budget — next step.
 
 | Change (one at a time) | Total jitter | Reference | CP | Resistor | VCO |
 |---|---|---|---|---|---|
 | Baseline (f<sub>c</sub> = 500 kHz) | 251 fs | 183 | 77 | 131 | 78 |
 | f<sub>c</sub> → 250 kHz | 221 fs | 129 | 54 | 131 | 110 |
-| Reference doubler (N = 75) | 157 fs | 92 | 39 | 93 | 78 |
+| 80 MHz reference, same −150 dBc/Hz floor (N = 75)* | 157 fs | 92 | 39 | 93 | 78 |
 | Reference −160 dBc/Hz | 181 fs | 58 | 77 | 131 | 78 |
 | I<sub>cp</sub> × 4 | 211 fs | 183 | 19 | 66 | 78 |
+
+*Corrected 2026-11-28: this row was first labelled "reference doubler". A doubler also doubles the reference's phase (+6 dB), which cancels the 6 dB gained by halving N, so the crystal's own contribution is unchanged; a doubler only reduces noise referred to the PFD input (CP here). The row is valid only for a genuinely cleaner 80 MHz reference.
+
+### Noise budget: what it takes to reach 100 fs
+![Bandwidth sweep](docs/budget_bw_sweep.png)
+
+`scripts/budget.py` searches three levers together — loop bandwidth (PM held at 60°), reference (crystal floor and an optional ×2 doubler) and I<sub>cp</sub> — each combination at its own optimum bandwidth.
+
+- **An optimum bandwidth exists** (≈200 kHz at baseline): narrower lets VCO noise through, wider lets reference and CP noise through.
+- **Only one combination meets 100 fs:** −165 dBc/Hz crystal + doubler + 400 µA → **90 fs**. Even there the placeholder VCO (−120 dBc/Hz at 1 MHz) contributes ~54 fs — the budget is really asking for a quieter VCO, which is the job of the LC-VCO (P2).
+- **A doubler does not reduce the crystal's contribution.** Doubling the reference raises its phase noise by 6 dB while N halves (−6 dB): at the same bandwidth the reference term is unchanged (114 fs both ways). It does cut everything referred to the PFD and multiplied by N — CP noise halves (48 → 24 fs).
+- **Loop-filter resistor noise is independent of bandwidth.** From the design equations, R ∝ N·ω<sub>c</sub>/I<sub>cp</sub>; its noise reaches the output with a band-pass peak ∝ R/ω<sub>c</sub>² over a width ∝ ω<sub>c</sub>, so σ²<sub>R</sub> ∝ R/ω<sub>c</sub> ∝ N/I<sub>cp</sub>. It sets a floor (131 fs at 100 µA, N = 150) that only more I<sub>cp</sub> or a lower N can move — one reason the budget needs 400 µA.
+
+### Loop scaling
+`pllmodel/scaling.py` rescales the loop (bandwidth, capacitor area, N, K<sub>vco</sub>) while holding phase margin: C1 and C2 scale together (fixed b), R ∝ 1/(f<sub>c</sub>-factor · C-factor), I<sub>cp</sub> ∝ f<sub>c</sub>² · C · N / K<sub>vco</sub>. Tests re-check every case against the forward model.
 
 ## About this project
 
@@ -73,11 +88,14 @@ A self-study project. The derivations, design decisions and analysis are my own;
 ```
 pllmodel/loop.py        linear loop model: loop gain, closed loop, phase margin, loop-filter design
 pllmodel/noise.py       noise transfer functions (ref, CP, VCO, loop-filter R), output PN, integrated jitter
+pllmodel/scaling.py     rescale the loop (fc, cap area, N, Kvco) at constant phase margin
 tests/test_loop.py      analytic checks (oracle values, round trip, PM optimum)
 tests/test_noise.py     NTF shapes, low-pass + high-pass = 1, jitter oracle
+tests/test_scaling.py   scaling cases re-checked against the forward model
 scripts/bode.py         Bode plot at the nominal design
 scripts/sweep_icp.py    fc and PM vs Icp with a fixed filter
 scripts/plot_noise.py   output phase-noise breakdown and integrated jitter
+scripts/budget.py       noise budget: bandwidth optimum and lever combinations vs the 100 fs spec
 ```
 
 ## Running it
@@ -88,4 +106,5 @@ pytest -v
 python scripts/bode.py
 python scripts/sweep_icp.py
 python scripts/plot_noise.py
+python scripts/budget.py
 ```
