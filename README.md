@@ -56,15 +56,19 @@ Each source reaches the output through *(forward gain from its injection point) 
 
 With placeholder source spectra (reference −150 dBc/Hz flat, CP 0.3 pA/√Hz, VCO −120 dBc/Hz at 1 MHz), the integrated jitter (10 kHz–100 MHz) is **251 fs rms — 2.5× over the 100 fs target**. The reference dominates in-band (183 fs, amplified by 20·log N = 43.5 dB), with the loop-filter resistor close behind near f<sub>c</sub> (131 fs). Narrowing the bandwidth alone stalls at ~220 fs because VCO noise takes over (an optimum bandwidth exists). A cleaner crystal is the strongest single lever (181 fs at −160 dBc/Hz). Meeting 100 fs needs a combined budget — next step.
 
-| Change (one at a time; every row redesigns the loop filter for 60° PM at the stated f<sub>c</sub>) | Total jitter | Reference | CP | Resistor | VCO |
-|---|---|---|---|---|---|
-| Baseline (f<sub>c</sub> = 500 kHz) | 251 fs | 183 | 77 | 131 | 78 |
-| f<sub>c</sub> → 250 kHz | 221 fs | 129 | 54 | 131 | 110 |
-| 80 MHz reference, same −150 dBc/Hz floor (N = 75)* | 157 fs | 92 | 39 | 93 | 78 |
-| Reference −160 dBc/Hz | 181 fs | 58 | 77 | 131 | 78 |
-| I<sub>cp</sub> × 4 (filter redesigned: same f<sub>c</sub> and PM, so C × 4 and R ÷ 4) | 211 fs | 183 | 19 | 66 | 78 |
+**What-if table.** Each row changes one thing from the baseline. Unless stated, the loop filter is redesigned for 60° PM at the stated f<sub>c</sub>. Jitter in fs rms, 10 kHz–100 MHz at 6 GHz. "In-band ref" is the reference noise as it appears at the output inside the loop bandwidth: (reference noise at the PFD input) + 20·log N.
 
-*Corrected 2026-11-28: this row was first labelled "reference doubler". A doubler also doubles the reference's phase (+6 dB), which cancels the 6 dB gained by halving N, so the crystal's own contribution is unchanged; a doubler only reduces noise referred to the PFD input (CP here). The row is valid only for a genuinely cleaner 80 MHz reference.
+| # | Scenario | Loop | In-band ref at output | Total | Ref | CP | R | VCO | What it shows |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | **Baseline**: 40 MHz crystal at −150 dBc/Hz, I<sub>cp</sub> = 100 µA | f<sub>c</sub> 500 kHz, N = 150 | −106.5 dBc/Hz | **251** | 183 | 77 | 131 | 78 | Reference dominates in-band; resistor close behind |
+| 2 | **Halve the bandwidth** (C × 4, R ÷ 2) | f<sub>c</sub> 250 kHz, N = 150 | −106.5 | **221** | 129 | 54 | 131 | 110 | In-band terms fall √2, VCO rises √2, resistor unchanged → an optimum bandwidth exists |
+| 3 | **×2 doubler** on the same 40 MHz crystal | f<sub>c</sub> 500 kHz, N = 75 | −106.5 (−144 + 37.5) | **223** | 183 | 39 | 93 | 78 | Doubling raises the reference's noise 6 dB while N falls 6 dB → crystal term unchanged; only noise added at the PFD and multiplied by N (CP, R) improves |
+| 4 | **Better part**: 80 MHz crystal, still −150 dBc/Hz | f<sub>c</sub> 500 kHz, N = 75 | −112.5 | **157** | 92 | 39 | 93 | 78 | A genuinely 6 dB cleaner source — something a doubler cannot create |
+| 5 | **Cleaner crystal**: −160 dBc/Hz | f<sub>c</sub> 500 kHz, N = 150 | −116.5 | **181** | 58 | 77 | 131 | 78 | Strongest single lever on the reference term |
+| 6 | **I<sub>cp</sub> × 4, filter redesigned** (C × 4, R ÷ 4) | f<sub>c</sub> 500 kHz, N = 150 | −106.5 | **213** | 183 | 39 | 66 | 78 | CP ÷ 2 (i<sub>n</sub>² ∝ I<sub>cp</sub>), resistor ÷ 2 (σ²<sub>R</sub> ∝ N/I<sub>cp</sub>); costs 4× capacitor area |
+| 7 | **I<sub>cp</sub> × 4, filter unchanged** | f<sub>c</sub> 1.55 MHz, PM 45°, N = 150 | −106.5 | **355** | 338 | 71 | 66 | 50 | Not a valid design: f<sub>c</sub> jumps off the PM optimum; VCO improves but the reference is integrated over 3× the bandwidth — why the filter must be redesigned |
+
+Assumptions: placeholder source spectra (crystal flat floor as stated; CP 0.3 pA/√Hz at 100 µA with i<sub>n</sub>² ∝ I<sub>cp</sub>, i.e. width-scaled devices; VCO −120 dBc/Hz at 1 MHz, −20 dB/dec). Row 3 corrects an earlier version of this table that modeled a doubler as row 4 (2026-11-28).
 
 ### Noise budget: what it takes to reach 100 fs
 ![Bandwidth sweep](docs/budget_bw_sweep.png)
