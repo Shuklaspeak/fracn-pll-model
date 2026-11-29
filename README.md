@@ -56,13 +56,13 @@ Each source reaches the output through *(forward gain from its injection point) 
 
 With placeholder source spectra (reference −150 dBc/Hz flat, CP 0.3 pA/√Hz, VCO −120 dBc/Hz at 1 MHz), the integrated jitter (10 kHz–100 MHz) is **251 fs rms — 2.5× over the 100 fs target**. The reference dominates in-band (183 fs, amplified by 20·log N = 43.5 dB), with the loop-filter resistor close behind near f<sub>c</sub> (131 fs). Narrowing the bandwidth alone stalls at ~220 fs because VCO noise takes over (an optimum bandwidth exists). A cleaner crystal is the strongest single lever (181 fs at −160 dBc/Hz). Meeting 100 fs needs a combined budget — next step.
 
-| Change (one at a time) | Total jitter | Reference | CP | Resistor | VCO |
+| Change (one at a time; every row redesigns the loop filter for 60° PM at the stated f<sub>c</sub>) | Total jitter | Reference | CP | Resistor | VCO |
 |---|---|---|---|---|---|
 | Baseline (f<sub>c</sub> = 500 kHz) | 251 fs | 183 | 77 | 131 | 78 |
 | f<sub>c</sub> → 250 kHz | 221 fs | 129 | 54 | 131 | 110 |
 | 80 MHz reference, same −150 dBc/Hz floor (N = 75)* | 157 fs | 92 | 39 | 93 | 78 |
 | Reference −160 dBc/Hz | 181 fs | 58 | 77 | 131 | 78 |
-| I<sub>cp</sub> × 4 | 211 fs | 183 | 19 | 66 | 78 |
+| I<sub>cp</sub> × 4 (filter redesigned: same f<sub>c</sub> and PM, so C × 4 and R ÷ 4) | 211 fs | 183 | 19 | 66 | 78 |
 
 *Corrected 2026-11-28: this row was first labelled "reference doubler". A doubler also doubles the reference's phase (+6 dB), which cancels the 6 dB gained by halving N, so the crystal's own contribution is unchanged; a doubler only reduces noise referred to the PFD input (CP here). The row is valid only for a genuinely cleaner 80 MHz reference.
 
